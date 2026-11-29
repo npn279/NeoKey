@@ -13,7 +13,8 @@ use objc2_core_graphics::{
     CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy, CGEventType,
 };
 
-use super::{accessibility::LauncherAccessibility, with_state};
+use super::accessibility::{FocusProbe, LauncherAccessibility};
+use super::with_state;
 
 // A private event source plus a tag avoids consuming events from other input tools.
 const SYNTHETIC_TAG: i64 = 0x4e65_6f4b_6579_5253;
@@ -162,6 +163,7 @@ const TEXT_KEY: u16 = 0x0a;
 pub struct Output {
     source: CFRetained<CGEventSource>,
     pub(super) launcher_ax: LauncherAccessibility,
+    pub(super) focus_probe: FocusProbe,
     backspace: Option<KeyPair>,
 }
 
@@ -177,6 +179,7 @@ impl Output {
         Self {
             source,
             launcher_ax: LauncherAccessibility::new(),
+            focus_probe: FocusProbe::new(),
             backspace,
         }
     }

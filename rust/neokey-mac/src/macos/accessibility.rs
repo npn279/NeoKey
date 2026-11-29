@@ -1,4 +1,7 @@
 use std::ptr::{self, NonNull};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::Arc;
+use std::thread::{self, Thread};
 
 use objc2_application_services::{
     kAXTrustedCheckOptionPrompt, AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions,
@@ -7,6 +10,8 @@ use objc2_application_services::{
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFRange, CFRetained, CFString, CFType};
 
 const TIMEOUT: f32 = 0.08;
+// Off the tap thread a slow answer costs nothing, so the probe can wait for one.
+const PROBE_TIMEOUT: f32 = 1.0;
 const MAX_FIELD_LENGTH: isize = 65536;
 
 pub fn prompt_for_permission() {
@@ -44,7 +49,8 @@ impl LauncherAccessibility {
         if unsafe { system.set_messaging_timeout(TIMEOUT) } != AXError::Success {
             return None;
         }
-        let focused = attribute(&system, &self.focused)?
+        let focused = attribute(&system, &self.focused)
+            .ok()?
             .downcast::<AXUIElement>()
             .ok()?;
         let mut pid = 0;
@@ -62,10 +68,12 @@ impl LauncherAccessibility {
         if unsafe { focused.set_messaging_timeout(TIMEOUT) } != AXError::Success {
             return None;
         }
-        let value = attribute(focused, &self.value)?
+        let value = attribute(focused, &self.value)
+            .ok()?
             .downcast::<CFString>()
             .ok()?;
-        let range = attribute(focused, &self.selection)?
+        let range = attribute(focused, &self.selection)
+            .ok()?
             .downcast::<AXValue>()
             .ok()?;
         let mut selection = CFRange {
@@ -106,15 +114,93 @@ impl LauncherAccessibility {
     }
 }
 
-fn attribute(element: &AXUIElement, key: &CFString) -> Option<CFRetained<CFType>> {
+/// Finds the process that owns keyboard focus on a background thread.
+///
+/// Launchers such as Spotlight on macOS 26+ receive key events that carry the previous
+/// app's PID, so the tap only learns that a launcher has focus by asking Accessibility.
+/// A launcher that has just opened can take longer than `TIMEOUT` to answer that first
+/// query. The tap asks the probe after anything that can move focus, so the answer is
+/// ready before the first edit of the word needs it.
+pub struct FocusProbe {
+    shared: Arc<ProbeShared>,
+    worker: Option<Thread>,
+}
+
+struct ProbeShared {
+    requested: AtomicBool,
+    pid: AtomicI32,
+}
+
+impl FocusProbe {
+    pub fn new() -> Self {
+        let shared = Arc::new(ProbeShared {
+            requested: AtomicBool::new(false),
+            pid: AtomicI32::new(0),
+        });
+        let worker = {
+            let shared = shared.clone();
+            thread::Builder::new()
+                .name("neokey-focus-probe".into())
+                .spawn(move || {
+                    let key = CFString::from_str("AXFocusedUIElement");
+                    loop {
+                        thread::park();
+                        while shared.requested.swap(false, Ordering::AcqRel) {
+                            let pid = focused_pid(&key, PROBE_TIMEOUT).unwrap_or(0);
+                            // A newer request makes this answer stale.
+                            if !shared.requested.load(Ordering::Acquire) {
+                                shared.pid.store(pid, Ordering::Release);
+                            }
+                        }
+                    }
+                })
+                .ok()
+                .map(|handle| handle.thread().clone())
+        };
+        Self { shared, worker }
+    }
+
+    /// Forgets the last answer and asks again.
+    pub fn request(&self) {
+        let Some(worker) = &self.worker else {
+            return;
+        };
+        self.shared.pid.store(0, Ordering::Release);
+        self.shared.requested.store(true, Ordering::Release);
+        worker.unpark();
+    }
+
+    /// The PID that owned keyboard focus at the last answered request.
+    pub fn pid(&self) -> Option<i32> {
+        Some(self.shared.pid.load(Ordering::Acquire)).filter(|pid| *pid > 0)
+    }
+}
+
+fn focused_pid(key: &CFString, timeout: f32) -> Option<i32> {
+    let system = unsafe { AXUIElement::new_system_wide() };
+    if unsafe { system.set_messaging_timeout(timeout) } != AXError::Success {
+        return None;
+    }
+    let focused = attribute(&system, key)
+        .ok()?
+        .downcast::<AXUIElement>()
+        .ok()?;
+    let mut pid = 0;
+    if unsafe { focused.pid(NonNull::from(&mut pid)) } != AXError::Success {
+        return None;
+    }
+    Some(pid)
+}
+
+fn attribute(element: &AXUIElement, key: &CFString) -> Result<CFRetained<CFType>, AXError> {
     let mut value = ptr::null();
     let status = unsafe { element.copy_attribute_value(key, NonNull::from(&mut value)) };
     // The Copy rule gives us ownership of any returned object.
     let value = NonNull::new(value.cast_mut()).map(|value| unsafe { CFRetained::from_raw(value) });
-    if status == AXError::Success {
-        value
-    } else {
-        None
+    match (status, value) {
+        (AXError::Success, Some(value)) => Ok(value),
+        (AXError::Success, None) => Err(AXError::NoValue),
+        (status, _) => Err(status),
     }
 }
 

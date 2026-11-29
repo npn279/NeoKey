@@ -7,6 +7,7 @@
 - macOS: NeoKey (bản Rust) gửi ký tự thay thế bằng mã phím không có trên bàn phím ANSI thay vì mã phím của A, sửa lỗi gõ "nữa" thành "ữa" trong app Claude khi chưa nhả phím A.
 - macOS: NeoKey (bản Rust) tự khởi động lại một lần khi được cấp quyền Trợ năng để gõ dấu trong Spotlight, Alfred và Raycast.
 - macOS 27: bản Rust và Objective-C nhận diện ô Spotlight của `com.apple.campo` khi cần xóa ký tự, sửa lỗi Telex gõ `oo` thành `oô`.
+- macOS 27: NeoKey (bản Rust) hỏi trước ở luồng nền xem app nào đang giữ bàn phím sau mỗi lần có thể đổi focus (phím tắt, bấm chuột, đổi app). Spotlight vừa mở trả lời Accessibility chậm hơn 80 ms nên trước đây NeoKey gửi Backspace và gõ `cos` thành `coó`, `oo` thành `oô`.
 
 ##### Version 2.0.6
 - macOS: không hỏi app đang focus trên mỗi phím; nhớ bundle id theo PID của event.

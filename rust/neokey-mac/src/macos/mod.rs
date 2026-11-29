@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 
+use neokey_engine::data::{KEY_ENTER, KEY_ESC, KEY_RETURN};
 use neokey_engine::vietnamese::character_to_key;
 use neokey_engine::{Settings, SmartSwitch};
 use neokey_mac::typing::{AppBehavior, Input, LauncherTarget, OutputAction, Typing};
@@ -43,6 +44,8 @@ use self::ui::{
 use self::updates::Update;
 
 const MAX_CACHED_PIDS: usize = 128;
+// Control, Option and Command: shortcuts with them can open launchers and move focus.
+const FOCUS_MODIFIERS: u64 = (1 << 18) | (1 << 19) | (1 << 20);
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -140,6 +143,7 @@ pub fn run() -> Result<(), &'static str> {
                 smart_dirty: false,
                 selection_dirty: false,
                 focus: None,
+                probe_focus: true,
                 bundles: HashMap::new(),
                 own_pid: std::process::id() as i32,
                 startup_accessibility: StartupAccessibility::new(trusted_at_launch),
@@ -270,6 +274,8 @@ struct State {
     smart_dirty: bool,
     selection_dirty: bool,
     focus: Option<Focus>,
+    // Set by anything that can move keyboard focus; the next plain key asks the focus probe.
+    probe_focus: bool,
     bundles: HashMap<i32, Option<Rc<str>>>,
     own_pid: i32,
     startup_accessibility: StartupAccessibility,
@@ -326,8 +332,31 @@ impl State {
         let Some(output) = self.tap.as_ref().map(|tap| &tap.output) else {
             return true;
         };
+        match input {
+            Input::KeyDown { flags, .. } if flags & FOCUS_MODIFIERS != 0 => self.probe_focus = true,
+            // Return and Escape close launchers and dialogs.
+            Input::KeyDown { key, .. }
+                if [KEY_RETURN, KEY_ENTER, KEY_ESC].contains(&i64::from(key)) =>
+            {
+                self.probe_focus = true
+            }
+            Input::MouseDown => self.probe_focus = true,
+            Input::KeyDown { .. } if self.probe_focus => {
+                self.probe_focus = false;
+                output.focus_probe.request();
+            }
+            _ => {}
+        }
         let action = self.typing.process_key(input);
-        let event_launcher = self.focus.as_ref().is_some_and(|focus| focus.launcher);
+        let event_pid = self.focus.as_ref().map(|focus| focus.pid);
+        let event_launcher = self.focus.as_ref().is_some_and(|focus| focus.launcher)
+            || (!matches!(action, OutputAction::Pass | OutputAction::Suppress)
+                && output
+                    .focus_probe
+                    .pid()
+                    .filter(|pid| Some(*pid) != event_pid)
+                    .and_then(|pid| Self::bundle_for_pid(&mut self.bundles, pid))
+                    .is_some_and(|id| AppBehavior::for_bundle(&id).launcher));
         let launcher = action.focused_launcher(event_launcher, || {
             let (element, pid) = output.launcher_ax.focused_element()?;
             let id = Self::bundle_for_pid(&mut self.bundles, pid)?;
@@ -397,6 +426,7 @@ impl State {
         {
             return;
         }
+        self.probe_focus = true;
         let id = Self::app_id(app);
         Self::cache_pid(&mut self.bundles, pid, id.clone());
         self.set_focus(pid, id);
