@@ -12,8 +12,7 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
-    let source = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
-        .join("assets");
+    let source = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("assets");
     let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let mut resources = Vec::new();
