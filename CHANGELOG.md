@@ -1,6 +1,10 @@
-# OpenKey Change Log
+# NeoKey Change Log
 
-##### Chưa phát hành
+NeoKey đánh số phiên bản riêng từ 1.0.0. Các mục từ 2.0.6 trở xuống dùng số phiên bản của OpenKey.
+
+##### NeoKey 1.0.0 (29/11/2026)
+- NeoKey có số phiên bản riêng, bắt đầu từ 1.0.0 cho cả macOS và Windows.
+- macOS: có file cài đặt `NeoKey-<phiên bản>.dmg` (`rust/neokey-mac/dmg.sh`). CI đính kèm `dmg` và `neokey-win.exe` vào GitHub Release khi push tag `v*`. README có hướng dẫn tải và cài.
 - macOS: NeoKey (bản Rust) đóng bảng nhanh khi bấm chuột ra ngoài.
 - macOS: NeoKey (bản Rust) làm lại giao diện: bảng nhanh gọn hơn (Việt/English, kiểu gõ, kiểm tra chính tả), nền đặc dễ đọc; cửa sổ Cài đặt nhóm thành thẻ, một màu nhấn, hỗ trợ chế độ tối, danh sách Theo ứng dụng hiện tên và biểu tượng app. Sửa lỗi thiếu công tắc "Nhớ ngôn ngữ theo ứng dụng".
 - macOS: NeoKey (bản Rust) có bảng điều khiển mới: bấm chuột phải vào biểu tượng để mở bảng nhanh, cửa sổ Cài đặt có các mục Chung, Kiểu gõ, Gõ tắt, Theo ứng dụng, Chuyển mã, Giới thiệu, và màn hình hướng dẫn cấp quyền Trợ năng.
@@ -9,7 +13,7 @@
 - macOS 27: bản Rust và Objective-C nhận diện ô Spotlight của `com.apple.campo` khi cần xóa ký tự, sửa lỗi Telex gõ `oo` thành `oô`.
 - macOS 27: NeoKey (bản Rust) hỏi trước ở luồng nền xem app nào đang giữ bàn phím sau mỗi lần có thể đổi focus (phím tắt, bấm chuột, đổi app). Spotlight vừa mở trả lời Accessibility chậm hơn 80 ms nên trước đây NeoKey gửi Backspace và gõ `cos` thành `coó`, `oo` thành `oô`.
 
-##### Version 2.0.6
+##### Version 2.0.6 (bản fork đầu tiên, dùng số phiên bản OpenKey)
 - macOS: không hỏi app đang focus trên mỗi phím; nhớ bundle id theo PID của event.
 - macOS: tự bật lại CGEventTap khi hệ thống tắt tap vì timeout, kèm watchdog.
 - macOS: Spotlight, Alfred và Raycast ghi chữ có dấu bằng Accessibility; nếu không được thì Shift+Left thay cho Backspace, để `ồ` không thành `oồ`.

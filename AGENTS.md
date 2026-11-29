@@ -15,10 +15,11 @@ cargo test --workspace
 cargo run --release -p engine-diff     # Rust engine vs original C++ engine, must report 0 mismatches
 ./test-c-abi.sh                        # C caller against the Rust static library
 ./neokey-mac/bundle.sh                 # builds and ad-hoc signs target/NeoKey.app
+./neokey-mac/dmg.sh                    # bundle.sh, then packs target/NeoKey-<version>.dmg
 cargo check -p neokey-win --target x86_64-pc-windows-msvc   # Windows app; cannot link on macOS
 ```
 
-The macOS app needs Accessibility permission, and any other Vietnamese input method should be turned off while testing. The Windows binary can only be linked and run on Windows. CI (`.github/workflows/rust.yml`) tests and bundles on `macos-latest` and builds `neokey-win.exe` on `windows-latest`.
+The macOS app needs Accessibility permission, and any other Vietnamese input method should be turned off while testing. The Windows binary can only be linked and run on Windows. CI (`.github/workflows/rust.yml`) tests and bundles on `macos-latest` and builds `neokey-win.exe` on `windows-latest`; both are uploaded as artifacts. Pushing a `v*` tag also publishes a GitHub Release with the dmg and the exe.
 
 ## Architecture
 
@@ -38,4 +39,4 @@ The macOS app needs Accessibility permission, and any other Vietnamese input met
 
 ## Versioning
 
-Bump together: `version.json` at the repo root (`latestVersion` for macOS, `latestWinVersion` for Windows), `rust/neokey-mac/Info.plist` (`CFBundleShortVersionString` / `CFBundleVersion` = `versionCode`), and `version` in `rust/neokey-win/Cargo.toml` (encoded as `major | minor << 8 | patch << 16` for `versionCode`). Both update checkers fetch `version.json` from `npn279/NeoKey` on `main`. Record changes in `CHANGELOG.md`.
+NeoKey has its own version numbers, starting at 1.0.0 (2.x numbers belong to OpenKey). Bump together: `version.json` at the repo root (`latestVersion` for macOS, `latestWinVersion` for Windows), `rust/neokey-mac/Info.plist` (`CFBundleShortVersionString` / `CFBundleVersion` = `versionCode`, a build number that only goes up; the macOS checker compares it as an integer), and `version` in `rust/neokey-win/Cargo.toml` (encoded as `major | minor << 8 | patch << 16` for `versionCode`). Both update checkers fetch `version.json` from `npn279/NeoKey` on `main`. Record changes in `CHANGELOG.md`.

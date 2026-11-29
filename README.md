@@ -1,11 +1,12 @@
 
-# [OpenKey](http://open-key.org)
+# NeoKey
 
-Bản fork này nằm ở [npn279/NeoKey](https://github.com/npn279/NeoKey), giữ giấy phép GPL-3.0 của OpenKey (Tuyen Mai). Bản **2.0.6** sửa lag khi bật tiếng Việt và lỗi gõ `ồ` thành `oồ` trên Spotlight, Alfred và Raycast. Xem [FIXES.md](FIXES.md).
+NeoKey là bản fork của [OpenKey](https://github.com/tuyenvm/OpenKey) (Tuyen Mai), giữ giấy phép GPL-3.0. NeoKey đánh số phiên bản riêng, bắt đầu từ **1.0.0**; số phiên bản 2.x là của OpenKey. Các sửa lỗi so với OpenKey (lag khi bật tiếng Việt, gõ `ồ` thành `oồ` trên Spotlight, Alfred và Raycast) xem ở [FIXES.md](FIXES.md).
 
-NeoKey đã được viết lại hoàn toàn bằng Rust, cả app macOS (`rust/neokey-mac`) lẫn app Windows (`rust/neokey-win`), dùng chung engine `rust/neokey-engine`. Cách build xem [rust/README.md](rust/README.md) và [macOS_Build.md](macOS_Build.md). Phần dưới đây là giới thiệu gốc của OpenKey.
-### [Download bản mới nhất](https://github.com/tuyenvm/OpenKey/releases)
-[![GitHub release](https://img.shields.io/github/v/release/tuyenvm/OpenKey.svg)](https://github.com/tuyenvm/OpenKey/releases/latest)
+NeoKey đã được viết lại hoàn toàn bằng Rust, cả app macOS (`rust/neokey-mac`) lẫn app Windows (`rust/neokey-win`), dùng chung engine `rust/neokey-engine`. Cách build xem [rust/README.md](rust/README.md) và [macOS_Build.md](macOS_Build.md). Cách cài xem [phần Cài đặt](#cài-đặt). Phần giới thiệu tính năng bên dưới là của OpenKey gốc.
+
+### [Tải bản mới nhất](https://github.com/npn279/NeoKey/releases/latest)
+[![GitHub release](https://img.shields.io/github/v/release/npn279/NeoKey.svg)](https://github.com/npn279/NeoKey/releases/latest)
 
 ### Open source Vietnamese Input App for macOS - Bộ gõ tiếng Việt nguồn mở cho macOS.
 Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. Loại bỏ lỗi gạch chân khó chịu ở bộ gõ mặc định. Hoàn toàn miễn phí và là nguồn mở, luôn cập nhật và phát triển.
@@ -61,35 +62,40 @@ Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. L
 - ...
 
 
-[Changelog](https://github.com/tuyenvm/OpenKey/blob/master/CHANGELOG.md)
+[Changelog](CHANGELOG.md)
 
-## Cài đặt:
-**Cài đặt thủ công:**  
-Tải bản OpenKey mới nhất từ [đây](https://github.com/tuyenvm/OpenKey/releases/latest), mở file `dmg` ra rồi kéo thả `OpenKey.app` vào thư mục `Application`.
+## Cài đặt
 
-**Cài bằng Homebrew:** (by nhymxu)  
-Nếu chưa cài Homebrew, mở terminal, nhập:
-```
-$ /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
-```
+### macOS
 
-Kiểm tra phiên bản OpenKey:
-```
-$ brew info --cask openkey
-```
-Gõ lệnh sau để homebrew tự cài OpenKey cho bạn:
-```
-$ brew install --cask openkey
-```
+1. Vào trang [Releases](https://github.com/npn279/NeoKey/releases/latest), tải file `NeoKey-<phiên bản>.dmg`.
+2. Mở file `dmg`, kéo `NeoKey.app` thả vào thư mục `Applications`, rồi đẩy (eject) ổ đĩa NeoKey ra.
+3. Tắt các bộ gõ tiếng Việt khác (OpenKey, EVKey, GoTiengViet, bộ gõ Vietnamese của macOS…), nếu không hai bộ gõ sẽ xung đột.
+4. Mở NeoKey từ `Applications`. Lần đầu macOS sẽ chặn vì NeoKey chưa được Apple công chứng (notarize), xem mục bên dưới.
+5. Cấp quyền Trợ năng: *System Settings → Privacy & Security → Accessibility*, bật `NeoKey`. NeoKey có màn hình hướng dẫn bước này. **Không tắt quyền này khi đang dùng NeoKey.**
 
-Để update phiên bản mới nhất của OpenKey
-```
-$ brew upgrade --cask openkey
-```
+**Nếu macOS báo không mở được NeoKey:** bản phát hành chỉ được ký ad-hoc, chưa có chứng chỉ Developer ID, nên Gatekeeper sẽ chặn lần mở đầu tiên. Chọn một trong hai cách:
 
-## Note - Lưu ý:
-OpenKey cần cấp quyền, vào *System Preferences -> Security & Privacy -> Accessibility*, kích hoạt `OpenKey.app`. **Không tắt nó khi đang dùng OpenKey**.
-![Guide](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-guide.png "Accessibility").
+- Vào *System Settings → Privacy & Security*, kéo xuống mục *Security*, bấm **Open Anyway** cạnh dòng báo NeoKey bị chặn, rồi xác nhận **Open**.
+- Hoặc mở Terminal và chạy lệnh sau một lần:
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/NeoKey.app
+  ```
+
+**Cập nhật:** khi có bản mới, NeoKey mở trang Releases. Tải `dmg` mới và kéo đè lên `NeoKey.app` cũ trong `Applications`. Nếu sau khi cập nhật gõ không ra dấu, vào lại *Accessibility*, xóa `NeoKey` (nút `−`) rồi thêm lại.
+
+Cài đặt của OpenKey (`com.tuyenmai.openkey`) được NeoKey tự chép sang ở lần chạy đầu.
+
+### Windows
+
+Tải `neokey-win.exe` từ trang [Releases](https://github.com/npn279/NeoKey/releases/latest) và chạy. NeoKey dùng chung khóa registry với OpenKey nên giữ nguyên cài đặt cũ.
+
+### Tự build
+
+Xem [rust/README.md](rust/README.md). Từ thư mục `rust/`, `./neokey-mac/dmg.sh` build `NeoKey.app` và đóng gói thành `target/NeoKey-<phiên bản>.dmg`.
+
+![Guide](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-guide.png "Accessibility")
 
 ## Tác giả
 - Mai Vũ Tuyên.

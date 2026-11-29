@@ -87,7 +87,7 @@ impl AboutSection {
             .objectForInfoDictionaryKey(objc2_foundation::ns_string!("CFBundleShortVersionString"))
             .and_then(|s| s.downcast::<objc2_foundation::NSString>().ok())
             .map(|s| s.to_string())
-            .unwrap_or_else(|| "0.1.0".into());
+            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
         let display =
             crate::macos::updates::bundle_version(objc2_foundation::ns_string!("CFBundleVersion"))
                 .map_or_else(

@@ -60,7 +60,8 @@ open target/NeoKey.app
 
 The script builds and ad-hoc signs `target/NeoKey.app`. Grant NeoKey access
 under **System Settings → Privacy & Security → Accessibility** using the
-first-run window. The app bundle relaunches once when access is granted so the new
+first-run window. `./neokey-mac/dmg.sh` runs `bundle.sh` and packs the app
+into `target/NeoKey-<version>.dmg` with an `Applications` shortcut. The app bundle relaunches once when access is granted so the new
 process can use Accessibility in Spotlight, Alfred and Raycast. The bare
 binary enables typing after permission is granted and logs a recommendation to
 restart it for launcher support. Disable other Vietnamese input methods while

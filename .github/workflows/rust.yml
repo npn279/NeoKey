@@ -3,6 +3,7 @@ name: Rust
 on:
   push:
     branches: [ "main", "rust-port" ]
+    tags: [ "v*" ]
     paths: [ "rust/**", "Sources/OpenKey/engine/**", ".github/workflows/rust.yml" ]
   pull_request:
     branches: [ "main" ]
@@ -26,8 +27,13 @@ jobs:
         run: cargo clippy --locked -p neokey-engine -p neokey-mac -- -D warnings
       - name: Differential test against the original C++ engine
         run: cargo run --locked --release -p engine-diff
-      - name: Bundle NeoKey.app
-        run: ./neokey-mac/bundle.sh
+      - name: Build NeoKey.dmg
+        run: ./neokey-mac/dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neokey-mac
+          path: rust/target/NeoKey-*.dmg
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest
@@ -43,3 +49,24 @@ jobs:
         with:
           name: neokey-win
           path: rust/target/release/neokey-win.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ macos, windows ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" NeoKey-*.dmg neokey-win.exe \
+            --repo "$GITHUB_REPOSITORY" --title "NeoKey ${TAG#v}" --generate-notes
